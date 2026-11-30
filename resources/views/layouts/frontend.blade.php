@@ -33,6 +33,8 @@
 
     @include('layouts.footer')
 
+    @include('layouts.mobile-bottom-nav')
+
     <script defer src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
     <script defer src="{{ asset('frontend/js/script.min.js') }}?v={{ filemtime(public_path('frontend/js/script.min.js')) }}"></script>
     @stack('scripts')

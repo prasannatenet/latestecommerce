@@ -3,6 +3,38 @@
 const mainHeader = document.querySelector(".main-header");
 const categoryNav = document.querySelector(".category-nav");
 const categoryToggle = document.querySelector(".category-toggle");
+const mobileSearchPanel = document.querySelector(".mobile-search-panel");
+const mobileSearchTrigger = document.querySelector(".mobile-nav-search-trigger");
+const mobileAccountMenu = document.querySelector(".mobile-account-menu");
+const mobileAccountTrigger = document.querySelector(".mobile-nav-account-trigger");
+
+function setMobilePanel(panel, trigger, open) {
+    if (!panel || !trigger) return;
+    panel.classList.toggle("is-open", open);
+    panel.setAttribute("aria-hidden", String(!open));
+    panel.inert = !open;
+    trigger.setAttribute("aria-expanded", String(open));
+}
+
+function closeMobileNavigationPanels() {
+    setMobilePanel(mobileSearchPanel, mobileSearchTrigger, false);
+    setMobilePanel(mobileAccountMenu, mobileAccountTrigger, false);
+    if (typeof closeWishlistDrawer === "function") closeWishlistDrawer(false);
+    if (typeof closeCartDrawer === "function") closeCartDrawer(false);
+}
+
+mobileSearchTrigger?.addEventListener("click", () => {
+    const open = !mobileSearchPanel.classList.contains("is-open");
+    closeMobileNavigationPanels();
+    setMobilePanel(mobileSearchPanel, mobileSearchTrigger, open);
+    if (open) mobileSearchPanel.querySelector("input")?.focus();
+});
+
+mobileAccountTrigger?.addEventListener("click", () => {
+    const open = !mobileAccountMenu.classList.contains("is-open");
+    closeMobileNavigationPanels();
+    setMobilePanel(mobileAccountMenu, mobileAccountTrigger, open);
+});
 
 const SCROLL_THRESHOLD = 45;
 const SCROLL_RESET_THRESHOLD = 15;
@@ -45,12 +77,10 @@ function onHeaderScroll() {
 window.addEventListener("scroll", onHeaderScroll, { passive: true });
 updateScrolledClass();
 
-const searchInput = document.querySelector(".main-header .search input");
-const searchCategoryNames = searchInput
-    ? JSON.parse(searchInput.dataset.categoryNames || "[]").filter((name) => typeof name === "string" && name.trim())
-    : [];
+const searchInputs = document.querySelectorAll(".main-header .search input, .mobile-search-panel .search input");
 
-if (searchInput) {
+searchInputs.forEach((searchInput) => {
+    const searchCategoryNames = JSON.parse(searchInput.dataset.categoryNames || "[]").filter((name) => typeof name === "string" && name.trim());
     const searchForm = searchInput.closest("form");
     const suggestions = searchForm.querySelector(".search-suggestions");
     let suggestionController;
@@ -165,9 +195,7 @@ if (searchInput) {
     document.addEventListener("click", (event) => {
         if (!searchForm.contains(event.target)) closeSuggestions();
     });
-}
-
-if (searchInput && searchCategoryNames.length) {
+    if (searchCategoryNames.length) {
     const defaultPlaceholder = "What are you looking for?";
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let categoryIndex = 0;
@@ -225,7 +253,8 @@ if (searchInput && searchCategoryNames.length) {
     });
 
     startCategoryTyping();
-}
+    }
+});
 
 function closeCategoryNavigation() {
     if (!categoryNav || !categoryToggle) return;
@@ -297,27 +326,34 @@ const wishlistDrawerTrigger = document.querySelector(".wishlist-drawer-trigger")
 const wishlistDrawerClose = document.querySelector(".wishlist-drawer-close");
 const wishlistDrawerBackdrop = document.querySelector(".wishlist-drawer-backdrop");
 
-function closeWishlistDrawer() {
+function closeWishlistDrawer(returnFocus = true) {
     if (!wishlistDrawer?.classList.contains("is-open")) return;
 
     wishlistDrawer.classList.remove("is-open");
     wishlistDrawer.setAttribute("aria-hidden", "true");
     wishlistDrawer.inert = true;
-    wishlistDrawerTrigger.setAttribute("aria-expanded", "false");
-    wishlistDrawerBackdrop.hidden = true;
+    wishlistDrawerTrigger?.setAttribute("aria-expanded", "false");
+    document.querySelectorAll(".mobile-nav-wishlist-trigger").forEach((trigger) => trigger.setAttribute("aria-expanded", "false"));
+    if (wishlistDrawerBackdrop) wishlistDrawerBackdrop.hidden = true;
     document.body.classList.remove("wishlist-drawer-open");
-    wishlistDrawerTrigger.focus();
+    if (returnFocus) wishlistDrawerTrigger?.focus();
 }
 
-wishlistDrawerTrigger?.addEventListener("click", () => {
+function openWishlistDrawer() {
+    if (!wishlistDrawer || !wishlistDrawerBackdrop) return;
+    closeMobileNavigationPanels();
     wishlistDrawer.classList.add("is-open");
     wishlistDrawer.setAttribute("aria-hidden", "false");
     wishlistDrawer.inert = false;
-    wishlistDrawerTrigger.setAttribute("aria-expanded", "true");
+    wishlistDrawerTrigger?.setAttribute("aria-expanded", "true");
+    document.querySelectorAll(".mobile-nav-wishlist-trigger").forEach((trigger) => trigger.setAttribute("aria-expanded", "true"));
     wishlistDrawerBackdrop.hidden = false;
     document.body.classList.add("wishlist-drawer-open");
     wishlistDrawerClose.focus();
-});
+}
+
+wishlistDrawerTrigger?.addEventListener("click", openWishlistDrawer);
+document.querySelectorAll(".mobile-nav-wishlist-trigger").forEach((trigger) => trigger.addEventListener("click", openWishlistDrawer));
 
 wishlistDrawerClose?.addEventListener("click", closeWishlistDrawer);
 wishlistDrawerBackdrop?.addEventListener("click", closeWishlistDrawer);
@@ -330,31 +366,35 @@ const cartDrawerTrigger = document.querySelector(".cart-drawer-trigger");
 const cartDrawerClose = document.querySelector(".cart-drawer-close");
 const cartDrawerBackdrop = document.querySelector(".cart-drawer-backdrop");
 
-function closeCartDrawer() {
+function closeCartDrawer(returnFocus = true) {
     if (!cartDrawer?.classList.contains("is-open")) return;
 
     cartDrawer.classList.remove("is-open");
     cartDrawer.setAttribute("aria-hidden", "true");
     cartDrawer.inert = true;
-    cartDrawerTrigger.setAttribute("aria-expanded", "false");
-    cartDrawerBackdrop.hidden = true;
+    cartDrawerTrigger?.setAttribute("aria-expanded", "false");
+    document.querySelectorAll(".mobile-nav-cart-trigger").forEach((trigger) => trigger.setAttribute("aria-expanded", "false"));
+    if (cartDrawerBackdrop) cartDrawerBackdrop.hidden = true;
     document.body.classList.remove("cart-drawer-open");
-    cartDrawerTrigger.focus();
+    if (returnFocus) cartDrawerTrigger?.focus();
 }
 
 function openCartDrawer() {
     if (!cartDrawer || !cartDrawerTrigger || !cartDrawerClose || !cartDrawerBackdrop) return;
+    closeMobileNavigationPanels();
 
     cartDrawer.classList.add("is-open");
     cartDrawer.setAttribute("aria-hidden", "false");
     cartDrawer.inert = false;
-    cartDrawerTrigger.setAttribute("aria-expanded", "true");
+    cartDrawerTrigger?.setAttribute("aria-expanded", "true");
+    document.querySelectorAll(".mobile-nav-cart-trigger").forEach((trigger) => trigger.setAttribute("aria-expanded", "true"));
     cartDrawerBackdrop.hidden = false;
     document.body.classList.add("cart-drawer-open");
     cartDrawerClose.focus();
 }
 
 cartDrawerTrigger?.addEventListener("click", openCartDrawer);
+document.querySelectorAll(".mobile-nav-cart-trigger").forEach((trigger) => trigger.addEventListener("click", openCartDrawer));
 
 cartDrawerClose?.addEventListener("click", closeCartDrawer);
 cartDrawerBackdrop?.addEventListener("click", closeCartDrawer);
@@ -549,6 +589,10 @@ if (categorySliderElement) {
         rewind: true,
         watchOverflow: true,
         autoplay: categorySlideCount > 1 ? categoryAutoplay : false,
+        pagination: {
+            el: ".category-pagination",
+            clickable: true,
+        },
         breakpoints: {
             576: {
                 slidesPerView: 2,

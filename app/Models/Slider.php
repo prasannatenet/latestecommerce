@@ -12,6 +12,7 @@ class Slider extends Model
         'button_text',
         'button_link',
         'image_path',
+        'mobile_image_path',
         'sort_order',
         'is_active',
     ];

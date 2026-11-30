@@ -33,6 +33,7 @@
                     @endforeach
                     </div>
                 </div>
+                <div class="category-pagination" aria-label="Category slides"></div>
             </section>
         </div>
     @endif

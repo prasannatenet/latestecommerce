@@ -24,6 +24,7 @@ class SliderResource extends JsonResource
             'button_text' => $this->button_text,
             'button_link' => $this->button_link,
             'image' => $this->mediaUrl($this->image_path),
+            'mobile_image' => $this->mediaUrl($this->mobile_image_path),
             'sort_order' => (int) $this->sort_order,
         ];
     }

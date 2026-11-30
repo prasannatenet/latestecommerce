@@ -48,14 +48,24 @@
                 <input type="url" name="button_link" class="df-form-control" value="{{ old('button_link', $slider->button_link) }}">
             </div>
             <div class="col-12">
-                <label class="df-form-label">Slider Image</label>
+                <label class="df-form-label">Desktop Slider Image</label>
                 @if($slider->image_path)
                     <div class="mb-2">
                         <img src="{{ asset('storage/' . $slider->image_path) }}" alt="{{ $slider->title }}" style="width:220px; height:110px; object-fit:cover; border-radius:8px; border:1px solid var(--df-border-color);">
                     </div>
                 @endif
                 <input type="file" name="image" class="df-form-control" accept="image/*">
-                <p class="df-form-hint">Use a complete banner at 1920x445px. Leave empty to keep the current image.</p>
+                <p class="df-form-hint">Shown on larger screens. Leave empty to keep the current image.</p>
+            </div>
+            <div class="col-12">
+                <label class="df-form-label">Mobile Slider Image <span class="text-muted">(optional)</span></label>
+                @if($slider->mobile_image_path)
+                    <div class="mb-2">
+                        <img src="{{ asset('storage/' . $slider->mobile_image_path) }}" alt="{{ $slider->title }} mobile preview" style="width:110px; height:150px; object-fit:cover; border-radius:8px; border:1px solid var(--df-border-color);">
+                    </div>
+                @endif
+                <input type="file" name="mobile_image" class="df-form-control" accept="image/*">
+                <p class="df-form-hint">Shown on phones and small screens. Leave empty to keep the current mobile image. If none is set, the desktop image is used.</p>
             </div>
             <div class="col-12">
                 <label class="d-inline-flex align-items-center gap-2">

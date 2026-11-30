@@ -6,6 +6,9 @@
                     <a href="{{ $slider->button_link }}" aria-label="{{ $slider->title }}">
                 @endif
                 <picture>
+                    @if ($slider->mobile_image_path)
+                        <source media="(max-width: 767px)" srcset="{{ asset('storage/' . ltrim($slider->mobile_image_path, '/')) }}">
+                    @endif
                     <img src="{{ asset('storage/' . ltrim($slider->image_path, '/')) }}" alt="{{ $slider->title }}" @if ($loop->first) fetchpriority="high" @else loading="lazy" decoding="async" @endif>
                 </picture>
                 @if (filled($slider->button_link))

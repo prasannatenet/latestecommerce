@@ -47,9 +47,14 @@
                 <input type="url" name="button_link" class="df-form-control" value="{{ old('button_link') }}" placeholder="https://example.com/products">
             </div>
             <div class="col-12">
-                <label class="df-form-label">Slider Image</label>
+                <label class="df-form-label">Desktop Slider Image</label>
                 <input type="file" name="image" class="df-form-control" accept="image/*">
-                <p class="df-form-hint">Upload the complete hero artwork. Recommended size: 1920x445px. Wider images work best.</p>
+                <p class="df-form-hint">Shown on larger screens. Recommended size: 1920x600px.</p>
+            </div>
+            <div class="col-12">
+                <label class="df-form-label">Mobile Slider Image <span class="text-muted">(optional)</span></label>
+                <input type="file" name="mobile_image" class="df-form-control" accept="image/*">
+                <p class="df-form-hint">Shown on phones and small screens. Use a portrait or square composition, around 800x1000px. The desktop image is used if this is left empty.</p>
             </div>
             <div class="col-12">
                 <label class="d-inline-flex align-items-center gap-2">
