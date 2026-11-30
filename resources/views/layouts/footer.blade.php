@@ -1,8 +1,12 @@
 <footer class="site-footer">
     <div class="footer-main">
         <div class="footer-about">
-            <h2>About JK Silver Store</h2>
-            <p>At JK Silver Store, we bring you an exclusive collection of handcrafted pure 925 silver jewellery
+            @if(optional($appSetting)->logo_path)
+                <img class="footer-company-logo" src="{{ asset('storage/' . $appSetting->logo_path) }}"
+                    alt="{{ optional($appSetting)->site_name ?: 'Gehna' }}">
+            @endif
+            <h2>About Gehna</h2>
+            <p>At Gehna Store, we bring you an exclusive collection of handcrafted pure 925 silver jewellery
                 designed for every occasion — from traditional celebrations to everyday elegance. With a focus on
                 quality, authenticity, and timeless style, our pieces are a perfect blend of tradition and trend.</p>
             <div class="footer-app-links" aria-label="Download our app">
@@ -59,7 +63,7 @@
             </a>
             <a href="#" aria-label="Google">G</a>
         </div>
-        <p class="footer-copyright">© {{ date('Y') }} JK Silver Store <span aria-hidden="true">|</span> Developed By -
+        <p class="footer-copyright">© {{ date('Y') }} gehna <span aria-hidden="true">|</span> Developed By -
             TENETI.COM</p>
         <div class="footer-payments" aria-label="Accepted payment methods">
             <img src="{{ asset('frontend/images/payment.png') }}" alt="Accepted payment methods">
