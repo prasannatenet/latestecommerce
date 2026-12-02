@@ -585,99 +585,135 @@
     <section class="customer-reviews" id="product-reviews" data-product-id="{{ $product->id }}"
                 data-server-reviews="{{ $reviewsForBrowser->toJson() }}"
                 aria-labelledby="customer-reviews-title">
-                <div class="reviews-heading">
-                    <div>
-                        <p class="product-eyebrow">YOUR EXPERIENCE MATTERS</p>
-                        <h2 id="customer-reviews-title">Customer Reviews</h2>
-                    </div>
-                    <a class="reviews-write-link" href="#write-review">Write a Review</a>
+
+        <!-- Reviews Header -->
+        <div class="reviews-header">
+            <span class="reviews-diamond-icon" aria-hidden="true">◇</span>
+            <h1 id="customer-reviews-title" class="reviews-main-title">Customer Reviews</h1>
+            <p class="reviews-subtitle">Real stories. Real sparkle.</p>
+        </div>
+
+        <!-- Reviews Overview -->
+        <div class="reviews-overview">
+            <div class="reviews-average">
+                <div class="average-rating">
+                    <strong data-reviews-average>{{ $reviewsCount ? number_format($averageRating, 1) : '—' }}</strong>
+                    <span class="rating-slash">/ 5</span>
                 </div>
-
-                <div class="reviews-overview">
-                    <div class="reviews-average">
-                        <strong data-reviews-average>{{ $reviewsCount ? number_format($averageRating, 1) : '—' }}</strong>
-                        <span class="review-stars" data-reviews-stars
-                            aria-label="{{ $reviewsCount ? 'Rated ' . number_format($averageRating, 1) . ' out of 5' : 'No ratings yet' }}">
-                            {{ str_repeat('★', (int) round($averageRating)) }}{{ str_repeat('☆', 5 - (int) round($averageRating)) }}
-                        </span>
-                        <span data-reviews-total>
-                            {{ $reviewsCount }} {{ $reviewsCount === 1 ? 'review' : 'reviews' }}
-                        </span>
-                    </div>
-                    <div class="reviews-breakdown" aria-label="Ratings breakdown">
-                        @for ($rating = 5; $rating >= 1; $rating--)
-                            @php
-                                $ratingCount = (int) ($ratingCounts[$rating] ?? 0);
-                                $ratingWidth = $reviewsCount ? ($ratingCount / $reviewsCount) * 100 : 0;
-                            @endphp
-                            <div class="review-rating-row">
-                                <span>{{ $rating }} {{ $rating === 1 ? 'star' : 'stars' }}</span>
-                                <span class="review-rating-track"><span data-rating-fill="{{ $rating }}"
-                                    style="width: {{ $ratingWidth }}%"></span></span>
-                                <span data-rating-count="{{ $rating }}">{{ $ratingCount }}</span>
-                            </div>
-                        @endfor
-                    </div>
+                <div class="average-stars" data-reviews-stars
+                    aria-label="{{ $reviewsCount ? 'Rated ' . number_format($averageRating, 1) . ' out of 5' : 'No ratings yet' }}">
+                    {{ str_repeat('★', (int) round($averageRating)) }}{{ str_repeat('☆', 5 - (int) round($averageRating)) }}
                 </div>
+                <p class="average-based">Based on <span data-reviews-total>{{ $reviewsCount }} {{ $reviewsCount === 1 ? 'review' : 'reviews' }}</span></p>
+            </div>
+            <div class="reviews-breakdown" aria-label="Ratings breakdown">
+                @for ($rating = 5; $rating >= 1; $rating--)
+                    @php
+                        $ratingCount = (int) ($ratingCounts[$rating] ?? 0);
+                        $ratingWidth = $reviewsCount ? ($ratingCount / $reviewsCount) * 100 : 0;
+                        $ratingPct = $reviewsCount ? round(($ratingCount / $reviewsCount) * 100) : 0;
+                    @endphp
+                    <div class="review-rating-row">
+                        <span>{{ $rating }} Stars</span>
+                        <span class="review-rating-track"><span data-rating-fill="{{ $rating }}"
+                            style="width: {{ $ratingWidth }}%"></span></span>
+                        <span data-rating-count="{{ $rating }}">{{ $ratingCount }} ({{ $ratingPct }}%)</span>
+                    </div>
+                @endfor
+            </div>
+        </div>
 
-                <div class="reviews-body">
-                    <div class="reviews-list-section">
-                        <h3>Recent Reviews <span data-review-list-count>({{ $reviewsCount }})</span></h3>
-                        <div class="review-list" aria-live="polite">
-                            @forelse ($reviews as $review)
-                                <article class="review-card">
-                                    <div class="review-card-header">
-                                        <span class="review-card-name">{{ $review->user?->name ?: 'Customer' }}</span>
-                                        <time class="review-card-date" datetime="{{ $review->created_at?->toDateString() }}">
-                                            {{ $review->created_at?->format('M j, Y') }}
-                                        </time>
-                                    </div>
-                                    <div class="review-card-stars" aria-label="Rated {{ $review->rating }} out of 5">
-                                        {{ str_repeat('★', (int) $review->rating) }}{{ str_repeat('☆', 5 - (int) $review->rating) }}
-                                    </div>
-                                    <p class="review-card-text">{{ $review->comment }}</p>
-                                    @if ($review->images->isNotEmpty())
-                                        <div class="review-images">
-                                            @foreach ($review->images as $image)
-                                                <img src="{{ asset('storage/' . ltrim($image->path, '/')) }}"
-                                                    alt="Customer review photo" loading="lazy">
-                                            @endforeach
-                                        </div>
-                                    @endif
+        <!-- All Reviews List -->
+        <div class="reviews-list-wrapper">
+            <div class="reviews-list-header">
+                <h3>All Reviews <span data-review-list-count>({{ $reviewsCount }})</span></h3>
+                <div class="reviews-sort">
+                    <label class="reviews-sort-label" for="reviews-sort-select">Sort by:</label>
+                    <select class="reviews-sort-select" id="reviews-sort-select">
+                        <option value="recent">Most Recent</option>
+                        <option value="highest">Highest Rating</option>
+                        <option value="lowest">Lowest Rating</option>
+                    </select>
+                </div>
+            </div>
 
-                                </article>
-                            @empty
-                                <p class="reviews-empty-state">No reviews yet. Be the first to share your experience.</p>
-                            @endforelse
+            <div class="review-list" aria-live="polite">
+                @forelse ($reviews as $review)
+                    @php
+                        $user = $review->user;
+                        $avatarUrl = $user->profile_picture ? asset('storage/' . ltrim($user->profile_picture, '/')) : null;
+                        $initials = mb_strtoupper(mb_substr($user->name ?? 'Customer', 0, 1));
+                    @endphp
+                    <article class="review-card">
+                        <div class="review-card-avatar">
+                            @if ($avatarUrl)
+                                <img src="{{ $avatarUrl }}" alt="{{ $user->name }} avatar" class="review-avatar-image">
+                            @else
+                                <span class="review-avatar-initial">{{ $initials }}</span>
+                            @endif
                         </div>
-                    </div>
-
-                    <form class="review-form" id="write-review">
-                        <h3>Write a Review</h3>
-                        <p class="review-form-intro">Tell others what you think about this piece.</p>
-                        <p class="review-storage-note">Reviews are saved in this browser.</p>
-                        <fieldset class="review-rating-field">
-                            <legend>Your rating <span aria-hidden="true">*</span></legend>
-                            <div class="review-rating-options">
-                                @for ($rating = 5; $rating >= 1; $rating--)
-                                    <input type="radio" id="review-rating-{{ $rating }}" name="rating"
-                                        value="{{ $rating }}" @required($rating === 5)>
-                                    <label for="review-rating-{{ $rating }}" aria-label="{{ $rating }} stars"
-                                        title="{{ $rating }} stars">★</label>
-                                @endfor
+                        <div class="review-card-content">
+                            <div class="review-card-header">
+                                <div class="review-card-name-wrapper">
+                                    <span class="review-card-name">{{ $user->name ?: 'Customer' }}</span>
+                                    <span class="review-verified-check" aria-hidden="true">✓</span>
+                                </div>
+                                <span class="review-verified-buyer">Verified Buyer</span>
                             </div>
-                        </fieldset>
-                        <label class="review-form-label" for="review-name">Your name</label>
-                        <input class="review-form-input" id="review-name" name="name" type="text" maxlength="80"
-                            autocomplete="name" placeholder="Enter your name" required>
-                        <label class="review-form-label" for="review-text">Your review</label>
-                        <textarea class="review-form-input" id="review-text" name="review" rows="4" maxlength="1000"
-                            placeholder="Share your experience with this product" required></textarea>
-                        <button class="review-submit-button" type="submit">Submit Review</button>
-                        <p class="review-form-status" role="status" aria-live="polite"></p>
-                    </form>
+                            <div class="review-card-stars" aria-label="Rated {{ $review->rating }} out of 5">
+                                {{ str_repeat('★', (int) $review->rating) }}{{ str_repeat('☆', 5 - (int) $review->rating) }}
+                            </div>
+                            <p class="review-card-text">{{ $review->comment }}</p>
+                            <p class="review-card-date">Posted on {{ $review->created_at->format('j M Y') }}</p>
+                            @if ($review->images->isNotEmpty())
+                                <div class="review-images">
+                                    @foreach ($review->images as $image)
+                                        <img src="{{ asset('storage/' . ltrim($image->path, '/')) }}"
+                                            alt="Customer review photo" loading="lazy">
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    </article>
+                @empty
+                    <p class="reviews-empty-state">No reviews yet. Be the first to share your experience.</p>
+                @endforelse
+            </div>
+        </div>
+
+        <!-- Write a Review CTA -->
+        <div class="reviews-write-section">
+            <div class="reviews-write-divider" aria-hidden="true"></div>
+            <button class="reviews-write-link" type="button" aria-controls="write-review" aria-expanded="false">
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                Write a Review
+            </button>
+            <div class="reviews-write-divider" aria-hidden="true"></div>
+        </div>
+
+        <!-- Review Form -->
+        <form class="review-form" id="write-review" data-user-name="{{ Auth::user()->name ?? 'Customer' }}" hidden>
+            <h3>Write a Review</h3>
+            <p class="review-form-intro">Tell others what you think about this piece.</p>
+            <p class="review-storage-note">Reviews are saved in this browser.</p>
+            <fieldset class="review-rating-field">
+                <legend>Your rating <span aria-hidden="true">*</span></legend>
+                <div class="review-rating-options">
+                    @for ($rating = 5; $rating >= 1; $rating--)
+                        <input type="radio" id="review-rating-{{ $rating }}" name="rating"
+                            value="{{ $rating }}" @required($rating === 5)>
+                        <label for="review-rating-{{ $rating }}" aria-label="{{ $rating }} stars"
+                            title="{{ $rating }} stars">★</label>
+                    @endfor
                 </div>
-            </section>
+            </fieldset>
+            <label class="review-form-label" for="review-text">Your review</label>
+            <textarea class="review-form-input" id="review-text" name="review" rows="4" maxlength="1000"
+                placeholder="Share your experience with this product" required></textarea>
+            <button class="review-submit-button" type="submit">Submit Review</button>
+            <p class="review-form-status" role="status" aria-live="polite"></p>
+        </form>
+    </section>
 
     @endsection
 
@@ -718,6 +754,11 @@
             background-color: #fbf5eb !important;
         }
 
+        /* Review section responsive fixes */
+        .reviews-body {
+            gap: 24px;
+        }
+
         .product-combo-offers{background:linear-gradient(180deg,#fff 0%,#fcfaf7 100%)}
         .product-combo-offer-list{display:grid;gap:18px;margin-top:22px}
         .product-combo-offer{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 205px;gap:24px;overflow:hidden;padding:24px;border:1px solid #e9e1d6;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgb(62 43 20 / 7%)}
@@ -731,6 +772,95 @@
         .product-combo-offer-price{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:7px;padding:16px;border:1px dashed #dfd1bc;border-radius:9px;background:#fcfaf7;text-align:right}.product-combo-offer-price-label{color:#81786d;font-size:10px;font-weight:800;letter-spacing:1px}.product-combo-offer-price del{color:#948b80;font-size:12px}.product-combo-offer-price strong{color:#30271d;font-size:26px;line-height:1.1}.product-combo-offer-saving{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:6px 9px;border-radius:20px;background:#eaf5ed;color:#18763c;font-size:11px;font-weight:800;white-space:nowrap}.product-combo-offer-saving .material-symbols-outlined{font-size:15px}
         .product-combo-buy-form{display:grid;gap:9px;width:100%;margin-top:5px}.product-combo-quantity{display:flex;align-items:center;justify-content:space-between;height:38px;border:1px solid #ded5c8;border-radius:5px;background:#fff}.product-combo-quantity button{width:40px;height:100%;border:0;background:transparent;color:#593d0b;font-size:20px;cursor:pointer}.product-combo-quantity input{width:48px;border:0;outline:0;background:transparent;text-align:center;font-size:14px;font-weight:700;appearance:textfield}.product-combo-quantity input::-webkit-inner-spin-button,.product-combo-quantity input::-webkit-outer-spin-button{margin:0;appearance:none}.product-combo-buy-button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px 14px;border:0;border-radius:5px;background:#593d0b;color:#fff;font-size:13px;font-weight:700;cursor:pointer;transition:background .18s,transform .18s}.product-combo-buy-button:hover{transform:translateY(-1px);background:#382606}.product-combo-buy-button .material-symbols-outlined{font-size:18px}
         @media(max-width:760px){.product-combo-offer{grid-template-columns:1fr;gap:16px;padding:20px}.product-combo-offer-price{display:grid;grid-template-columns:1fr auto;justify-items:start;align-items:center;text-align:left}.product-combo-offer-price-label{grid-column:1}.product-combo-offer-price del{grid-column:2;grid-row:1}.product-combo-offer-price strong{grid-column:1;grid-row:2}.product-combo-offer-saving{grid-column:2;grid-row:2}.product-combo-buy-form{grid-column:1/-1;grid-template-columns:minmax(110px,140px) minmax(0,1fr);align-items:center}}
+
+        @media(max-width:768px) {
+            .reviews-overview {
+                grid-template-columns: 1fr !important;
+                gap: 24px !important;
+            }
+            
+            .reviews-list-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            
+            .review-card {
+                grid-template-columns: 1fr !important;
+                gap: 16px;
+            }
+            
+            .review-card-avatar {
+                align-items: center;
+            }
+            
+            .review-card-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+            
+            .review-verified-buyer {
+                align-self: flex-start;
+            }
+        }
+        
+        @media(max-width:480px) {
+            .customer-reviews {
+                padding: 24px 16px;
+            }
+            
+            .reviews-header {
+                margin-bottom: 24px;
+            }
+            
+            .reviews-main-title {
+                font-size: 32px;
+            }
+            
+            .reviews-overview {
+                padding: 24px;
+            }
+            
+            .average-rating strong {
+                font-size: 48px;
+            }
+            
+            .average-stars {
+                font-size: 24px;
+            }
+            
+            .review-card {
+                padding: 16px 0;
+            }
+            
+            .review-avatar-image,
+            .review-avatar-initial {
+                width: 48px;
+                height: 48px;
+            }
+            
+            .review-card-name {
+                font-size: 15px;
+            }
+            
+            .review-card-text {
+                font-size: 13px;
+            }
+            
+            .reviews-write-link {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .review-form {
+                padding: 20px;
+            }
+            
+            .review-form-input {
+                font-size: 14px;
+            }
+        }
         @media(max-width:480px){.product-combo-offer{padding:16px}.product-combo-offer-product{flex-basis:165px}.product-combo-offer-product-image{flex-basis:48px;width:48px;height:48px}.product-combo-offer-price strong{font-size:23px}}
         .product-price-history{margin:18px 20px 22px;padding:0;border:0;background:transparent;color:#30271d}
         .price-history-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
@@ -753,5 +883,53 @@
         .price-history-table-wrap{max-height:240px;overflow:auto;border:1px solid #eee8df;border-radius:4px}
         .price-history-table{width:100%;border-collapse:collapse;font-size:12px}.price-history-table th,.price-history-table td{padding:10px 12px;border-bottom:1px solid #eee8df;text-align:left;white-space:nowrap}.price-history-table th{position:sticky;top:0;background:#fcfaf7;color:#756e65;font-weight:600}
         @media(max-width:480px){.product-price-history{margin-inline:12px;padding:14px}.price-history-heading{flex-direction:column}.price-history-open{width:100%}.price-history-dialog{padding:16px}.price-history-chart{height:190px}.price-history-graph-wrap{grid-template-columns:50px minmax(0,1fr)}.price-history-dates{margin-left:60px}.price-history-stats{gap:14px}}
+        /* Customer reviews layout */
+        .customer-reviews{max-width:1280px;margin:64px auto 0;padding:42px 24px 48px;border-top:0;color:#202127}
+        .reviews-header{margin-bottom:26px}
+        .reviews-diamond-icon{position:relative;width:min(610px,90%);height:28px;margin:0 auto 8px;color:#bd7a21;font-size:23px;line-height:28px}
+        .reviews-diamond-icon::before{position:absolute;top:13px;right:calc(50% + 26px);left:0;height:1px;background:#d5a45c;content:""}
+        .reviews-diamond-icon::after{position:absolute;top:13px;right:0;left:calc(50% + 26px);height:1px;background:#d5a45c;content:""}
+        .reviews-main-title{margin:0 0 2px;font-size:clamp(32px,4vw,46px);font-weight:500}
+        .reviews-subtitle{font-size:17px}
+        .reviews-overview{grid-template-columns:minmax(280px,.72fr) minmax(0,1.5fr);align-items:center;gap:34px;margin-bottom:24px;padding:24px 34px;border:1px solid #f0e3d5;border-radius:16px;background:linear-gradient(110deg,#fbf5ef,#fdf9f5)}
+        .reviews-average{justify-content:center;min-height:164px;padding-right:30px;border-right:1px solid #dda658}
+        .average-rating strong{font-size:clamp(60px,7vw,82px);font-weight:500}
+        .rating-slash{font-size:24px;color:#25252a}
+        .average-stars{color:#d88a13;font-size:30px;letter-spacing:2px}
+        .average-based{font-size:14px}
+        .reviews-breakdown{gap:10px}
+        .review-rating-row{grid-template-columns:112px minmax(40px,1fr) 82px;gap:14px;color:#26262a;font-size:14px;font-weight:400}
+        .review-rating-track{height:13px;border-radius:10px;background:#eee5dc}
+        .review-rating-track>span{background:linear-gradient(90deg,#d98a12,#e3a43f)}
+        .reviews-list-wrapper{margin-bottom:26px}
+        .reviews-list-header{margin-bottom:14px;padding-bottom:10px;border:0}
+        .reviews-list-header h3{position:relative;padding-bottom:8px;font-family:var(--font-body);font-size:22px;font-weight:700}
+        .reviews-list-header h3::after{position:absolute;right:0;bottom:0;left:0;height:3px;border-radius:3px;background:#d98a12;content:""}
+        .reviews-list-header h3 span{font-size:inherit;font-weight:600;color:inherit}
+        .reviews-sort{gap:0}
+        .reviews-sort-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+        .reviews-sort-select{min-height:44px;padding:8px 38px 8px 14px;border:1px solid #eadccc;border-radius:12px;background:#fff;color:#202127;font-size:14px}
+        .review-list{gap:10px}
+        .review-card{grid-template-columns:76px minmax(0,1fr);gap:18px;padding:16px 20px;border:1px solid #f0e3d5;border-radius:16px;background:#fff;box-shadow:0 2px 8px rgb(71 48 22 / 3%)}
+        .review-card:last-child{border-bottom:1px solid #f0e3d5}
+        .review-card-avatar{align-items:flex-start}
+        .review-avatar-image,.review-avatar-initial{width:68px;height:68px}
+        .review-avatar-image{border-radius:50%}
+        .review-avatar-initial{background:#f6e9d9;color:#a9670c;font-size:22px}
+        .review-card-content{gap:5px}
+        .review-card-header{justify-content:flex-start;min-height:28px}
+        .review-card-name{font-family:var(--font-body);font-size:17px}
+        .review-verified-check{display:grid;width:20px;height:20px;place-items:center;border-radius:50%;background:#dc941f;color:#fff;font-size:12px}
+        .review-verified-buyer{margin-left:auto;padding:6px 12px;background:#fff2df;color:#a96106;font-size:12px;letter-spacing:0}
+        .review-card-stars{font-size:20px;color:#dc941f;letter-spacing:2px}
+        .review-card-text{color:#25252a;font-size:15px}
+        .review-card-date{margin-top:0;color:#82776f;font-size:13px}
+        .reviews-write-section{gap:28px;margin:28px 0 20px}
+        .reviews-write-divider{background:#d6a056}
+        .reviews-write-link{min-height:48px;padding:10px 28px;border:1px solid #cc7b0b;border-radius:28px;background:#fff;color:#bb6e00;font-size:15px;letter-spacing:0}
+        .reviews-write-link:hover{background:#cc7b0b;color:#fff}
+        .reviews-write-link:focus-visible,.reviews-sort-select:focus-visible{outline:3px solid rgb(204 123 11 / 30%);outline-offset:2px}
+        @media(max-width:768px){.customer-reviews{padding:34px 18px}.reviews-overview{grid-template-columns:1fr!important;gap:20px!important;padding:22px}.reviews-average{min-height:auto;padding:0 0 18px;border-right:0;border-bottom:1px solid #dda658}.review-rating-row{grid-template-columns:82px minmax(35px,1fr) 70px;gap:9px;font-size:13px}.review-card{grid-template-columns:58px minmax(0,1fr)!important;gap:12px}.review-avatar-image,.review-avatar-initial{width:52px;height:52px}.review-card-header{flex-direction:row;align-items:center}.review-verified-buyer{align-self:center}}
+        @media(max-width:480px){.customer-reviews{padding:28px 12px}.reviews-main-title{font-size:32px}.reviews-overview{padding:20px 14px}.review-rating-row{grid-template-columns:66px minmax(32px,1fr) 62px;gap:7px;font-size:12px}.review-card{padding:14px 12px}.review-card-header{flex-wrap:wrap;gap:7px}.review-card-name{font-size:15px}.review-verified-buyer{padding:5px 8px;font-size:10px}.review-card-stars{font-size:18px}.review-card-text{font-size:14px}.reviews-write-section{gap:10px}.reviews-write-link{width:auto;min-height:42px;padding:8px 16px;white-space:nowrap;font-size:13px}.reviews-list-header{align-items:center}.reviews-list-header h3{font-size:18px}.reviews-sort-select{min-height:40px;padding-left:10px;font-size:12px}}
     </style>
 @endpush

@@ -53,7 +53,7 @@ class StorefrontProductController extends Controller
         $variations = $product->pricingVariations();
         $defaultVariation = $product->defaultVariation();
         $reviews = $product->reviews()
-            ->with(['user:id,name', 'images'])
+            ->with(['user:id,name,profile_picture', 'images'])
             ->latest()
             ->get();
         $relatedProducts = $product->category_id

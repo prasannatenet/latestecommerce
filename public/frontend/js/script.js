@@ -1332,6 +1332,16 @@ const reviewStorageKey = `jk-silver-product-reviews-${reviewSection?.dataset.pro
 const reviewForm = document.querySelector(".review-form");
 const reviewFormStatus = document.querySelector(".review-form-status");
 const reviewList = document.querySelector(".review-list");
+const reviewFormTrigger = document.querySelector(".reviews-write-link");
+const reviewSortSelect = document.querySelector(".reviews-sort-select");
+
+reviewFormTrigger?.addEventListener("click", () => {
+    if (!reviewForm) return;
+    reviewForm.hidden = false;
+    reviewFormTrigger.setAttribute("aria-expanded", "true");
+    reviewForm.scrollIntoView({ behavior: "smooth", block: "center" });
+    reviewForm.querySelector("textarea")?.focus({ preventScroll: true });
+});
 
 if (reviewSection && reviewForm && reviewFormStatus && reviewList) {
 function isValidProductReview(review) {
@@ -1389,7 +1399,8 @@ function renderProductReviews() {
         const count = productReviews.filter((review) => review.rating === rating).length;
         const fill = document.querySelector(`[data-rating-fill="${rating}"]`);
         fill.style.width = reviewCount ? `${(count / reviewCount) * 100}%` : "0";
-        document.querySelector(`[data-rating-count="${rating}"]`).textContent = String(count);
+        const percentage = reviewCount ? Math.round((count / reviewCount) * 100) : 0;
+        document.querySelector(`[data-rating-count="${rating}"]`).textContent = `${count} (${percentage}%)`;
     }
 
     reviewList.replaceChildren();
@@ -1401,24 +1412,40 @@ function renderProductReviews() {
         return;
     }
 
-    [...productReviews].reverse().forEach((review) => {
+    const sortedReviews = [...productReviews];
+    const sortOrder = reviewSortSelect?.value || "recent";
+    sortedReviews.sort((a, b) => {
+        if (sortOrder === "highest") return b.rating - a.rating || Date.parse(b.date) - Date.parse(a.date);
+        if (sortOrder === "lowest") return a.rating - b.rating || Date.parse(b.date) - Date.parse(a.date);
+        return Date.parse(b.date) - Date.parse(a.date);
+    });
+
+    sortedReviews.forEach((review) => {
         const card = document.createElement("article");
         card.className = "review-card";
 
+        const avatar = document.createElement("div");
+        avatar.className = "review-card-avatar";
+        const initials = document.createElement("span");
+        initials.className = "review-avatar-initial";
+        initials.textContent = (review.name.trim().charAt(0) || "C").toLocaleUpperCase();
+        avatar.append(initials);
+
+        const content = document.createElement("div");
+        content.className = "review-card-content";
+
         const header = document.createElement("div");
         header.className = "review-card-header";
+        const nameWrapper = document.createElement("div");
+        nameWrapper.className = "review-card-name-wrapper";
         const name = document.createElement("span");
         name.className = "review-card-name";
         name.textContent = review.name;
-        const date = document.createElement("time");
-        date.className = "review-card-date";
-        date.dateTime = new Date(review.date).toISOString();
-        date.textContent = new Date(review.date).toLocaleDateString(undefined, {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-        });
-        header.append(name, date);
+        nameWrapper.append(name);
+        const verified = document.createElement("span");
+        verified.className = "review-verified-buyer";
+        verified.textContent = "Verified Buyer";
+        header.append(nameWrapper, verified);
 
         const starsElement = document.createElement("div");
         starsElement.className = "review-card-stars";
@@ -1428,24 +1455,34 @@ function renderProductReviews() {
         const text = document.createElement("p");
         text.className = "review-card-text";
         text.textContent = review.text;
-        card.append(header, starsElement, text);
+        const date = document.createElement("time");
+        date.className = "review-card-date";
+        date.dateTime = new Date(review.date).toISOString();
+        date.textContent = `Posted on ${new Date(review.date).toLocaleDateString(undefined, {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+        })}`;
+        content.append(header, starsElement, text, date);
+        card.append(avatar, content);
         reviewList.append(card);
     });
 }
 
 renderProductReviews();
+reviewSortSelect?.addEventListener("change", renderProductReviews);
 
 reviewForm.addEventListener("submit", (event) => {
     event.preventDefault();
     reviewFormStatus.classList.remove("is-error");
 
     const formData = new FormData(reviewForm);
-    const name = formData.get("name").trim();
+    const name = reviewForm.dataset.userName?.trim() || "Customer";
     const text = formData.get("review").trim();
     const rating = Number(formData.get("rating"));
 
-    if (!name || !text || !Number.isInteger(rating) || rating < 1 || rating > 5) {
-        reviewFormStatus.textContent = "Please enter your name, select a star rating, and write your review.";
+    if (!text || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+        reviewFormStatus.textContent = "Please select a star rating and write your review.";
         reviewFormStatus.classList.add("is-error");
         return;
     }
