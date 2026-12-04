@@ -582,7 +582,7 @@ if (categorySliderElement) {
         };
 
     new Swiper(categorySliderElement, {
-        slidesPerView: 1,
+        slidesPerView: 2,
         slidesPerGroup: 1,
         spaceBetween: 12,
         speed: 600,
@@ -594,6 +594,10 @@ if (categorySliderElement) {
             clickable: true,
         },
         breakpoints: {
+            0: {
+                slidesPerView: 2,
+                spaceBetween: 12,
+            },
             576: {
                 slidesPerView: 2,
                 spaceBetween: 16,
@@ -625,7 +629,7 @@ const productSwiper = new Swiper(".productSwiper", {
 
     breakpoints: {
         0: {
-            slidesPerView: 1,
+            slidesPerView: 2,
             spaceBetween: 15,
         },
         576: {
@@ -673,7 +677,7 @@ const newArrivalsSwiper = new Swiper(".new-arrivals-slider", {
 
     breakpoints: {
         0: {
-            slidesPerView: 1,
+            slidesPerView: 2,
             spaceBetween: 15,
         },
         576: {
@@ -712,7 +716,7 @@ const handpickedSwiper = new Swiper(".handpickedSwiper", {
 
     breakpoints: {
         0: {
-            slidesPerView: 1,
+            slidesPerView: 2,
             spaceBetween: 15,
         },
         576: {
@@ -744,7 +748,7 @@ document.querySelectorAll(".right-section .look-products").forEach((panel) => {
 
         breakpoints: {
             0: {
-                slidesPerView: 1,
+                slidesPerView: 2,
                 spaceBetween: 15,
             },
             576: {

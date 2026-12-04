@@ -1672,6 +1672,27 @@ body.cart-drawer-open {
     }
 }
 
+/* Keep home product actions visible on touch screens. */
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+    .bestSellers .product-image > .add-to-cart,
+    .handpicked .product-image > .add-to-cart,
+    .new-arrivals-slider .product-image > .add-to-cart,
+    .look-section .product-image > .add-to-cart {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        bottom: 10px;
+        left: 6%;
+        width: 88%;
+        padding: 9px 6px;
+        background: rgba(255, 255, 255, 0.94);
+        color: #171717;
+        font-size: 11px;
+        line-height: 1.2;
+        transform: none !important;
+    }
+}
+
 /* CATEGORY HIGHLIGHTS */
 .category-section {
     padding: 48px 20px 36px;
@@ -1823,6 +1844,14 @@ body.cart-drawer-open {
         padding: 32px 0 24px;
     }
 
+    .category-slider {
+        padding: 0 10px;
+    }
+
+    .category-card {
+        aspect-ratio: 0.78 / 1;
+    }
+
     .category-card {
         border-radius: 20px;
     }
@@ -1843,6 +1872,68 @@ body.cart-drawer-open {
     .category-card:hover img,
     .category-card:focus-visible img {
         transform: scale(1.03);
+    }
+}
+
+@media (max-width: 700px), (hover: none) and (pointer: coarse) {
+    .category-card:hover img,
+    .category-card:focus-visible img,
+    .category-card:hover .category-card-arrow,
+    .product-image:hover .product-hover-image,
+    .product-image:hover .add-to-cart-round,
+    .product-image:hover .add-to-cart,
+    .add-to-cart:hover,
+    .add-to-cart:hover::before {
+        transform: none;
+    }
+
+    .category-card:hover .category-card-arrow {
+        max-width: 0;
+        opacity: 0;
+    }
+
+    .product-image:hover .product-hover-image {
+        opacity: 0;
+    }
+
+    .product-image .add-to-cart,
+    .product-image:hover .add-to-cart,
+    .look-section .product-image .add-to-cart {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        color: #000;
+        background: rgba(255, 255, 255, 0.92);
+        transform: none;
+        left: 6%;
+        width: 82%;
+        padding: 7px;
+    }
+
+    .product-image:hover .add-to-cart-round {
+        opacity: 1;
+    }
+
+    .add-to-cart:hover {
+        background-color: transparent;
+        color: inherit;
+    }
+}
+
+@media (max-width: 700px) {
+    .product-slider-section {
+        padding-right: 10px;
+        padding-left: 10px;
+    }
+
+    .product-image,
+    .product-image.large {
+        aspect-ratio: 0.78 / 1;
+    }
+
+    .product-card h3 {
+        font-size: 14px;
+        line-height: 1.35;
     }
 }
 
