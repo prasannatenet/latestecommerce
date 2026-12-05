@@ -2,8 +2,14 @@
     <!-- Logo -->
     <div class="df-sidebar-logo">
         <a href="{{ route('admin.dashboard') }}">
-            <span class="logo-icon"><i class="bi bi-lightning-charge-fill"></i></span>
-            {{ config('app.name', 'Dataflow') }}
+            <span class="logo-icon">
+                @if(optional($appSetting)->favicon_path)
+                    <img src="{{ asset('storage/' . $appSetting->favicon_path) }}" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;background:#fff;padding:3px;">
+                @else
+                    <i class="bi bi-lightning-charge-fill"></i>
+                @endif
+            </span>
+            {{ optional($appSetting)->site_name ?: config('app.name', 'Dataflow') }}
         </a>
     </div>
 

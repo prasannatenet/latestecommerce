@@ -615,6 +615,8 @@
                 description: 'Order #' + data.order.id,
                 order_id: data.razorpay.order_id,
                 handler: async function (paymentResponse) {
+                    showProcessing('Confirming your payment... Please do not pay again.');
+                    try {
                     const verify = await fetch('{{ route('checkout.razorpay.verify') }}', {
                         method: 'POST',
                         headers: {
@@ -629,10 +631,13 @@
                             razorpay_signature: paymentResponse.razorpay_signature
                         })
                     });
-                    showProcessing('Confirming your payment… Please do not pay again.');
                     const verifyData = await verify.json();
                     if (!verify.ok) throw new Error(verifyData.message || 'Payment verification failed.');
-                    window.location.href = verifyData.redirect_url;
+                    window.location.href = verifyData.redirect_url || '{{ url('/checkout/success') }}/' + data.order.id;
+                    } catch (verificationError) {
+                        // The payment may have succeeded even if verification lost its connection.
+                        window.location.href = '{{ url('/checkout/success') }}/' + data.order.id;
+                    }
                 },
                 prefill: {
                     name: document.querySelector('input[name="billing_name"]').value,
@@ -649,9 +654,10 @@
             };
 
             const rzp = new Razorpay(options);
-            rzp.on('payment.failed', function () {
+            rzp.on('payment.failed', function (failure) {
                 paymentAttemptStarted = false;
-                stopProcessing('Payment failed. You can safely retry this order.');
+                const description = failure?.error?.description;
+                stopProcessing(description ? 'Payment failed: ' + description : 'Payment failed. You can safely retry this order.');
             });
             rzp.open();
         } catch (error) {

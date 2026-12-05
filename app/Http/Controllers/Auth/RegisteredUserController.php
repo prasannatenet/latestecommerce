@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Mail;
 use App\Services\CustomerActivityService;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
+use Throwable;
 use Spatie\Permission\Models\Role;
 
 class RegisteredUserController extends Controller
@@ -67,9 +68,15 @@ class RegisteredUserController extends Controller
         app(CustomerActivityService::class)->log($request, 'login', ['properties' => ['registration' => true]]);
 
         if (! empty($user->email)) {
-            Mail::to($user->email)->send(new WelcomeUserMail($user));
+            try {
+                Mail::to($user->email)->send(new WelcomeUserMail($user));
+            } catch (Throwable $exception) {
+                // Registration is complete; a mail server failure must not
+                // leave the new customer on an error page.
+                report($exception);
+            }
         }
 
-        return redirect()->intended(route('storefront', absolute: false));
+        return redirect()->route('storefront');
     }
 }

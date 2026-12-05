@@ -45,7 +45,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         // Carry over any guest cart & wishlist items into the freshly authenticated account.
-        $this->mergeGuestDataIntoAccount($request->user());
+        $this->mergeGuestDataIntoAccount($request, $request->user());
 
         $activity = app(CustomerActivityService::class);
         $activity->log($request, 'login');
@@ -86,10 +86,10 @@ class AuthenticatedSessionController extends Controller
      * Merge session-based guest cart & wishlist items into the authenticated
      * user's account, then clear the guest session data.
      */
-    private function mergeGuestDataIntoAccount(User $user): void
+    private function mergeGuestDataIntoAccount(Request $request, User $user): void
     {
         // ── Cart ──
-        $entries = (array) (session('guest_cart', []) ?? []);
+        $entries = (array) $request->session()->get('guest_cart', []);
 
         foreach ($entries as $entry) {
             $productId = (int) ($entry['product_id'] ?? 0);
@@ -120,10 +120,10 @@ class AuthenticatedSessionController extends Controller
             }
         }
 
-        session()->forget('guest_cart');
+        $request->session()->forget('guest_cart');
 
         // ── Wishlist ──
-        $ids = array_map('intval', (array) (session('guest_wishlist', []) ?? []));
+        $ids = array_map('intval', (array) $request->session()->get('guest_wishlist', []));
 
         foreach ($ids as $productId) {
             if ($productId <= 0 || ! Product::find($productId)) {
@@ -144,6 +144,6 @@ class AuthenticatedSessionController extends Controller
             }
         }
 
-        session()->forget('guest_wishlist');
+        $request->session()->forget('guest_wishlist');
     }
 }

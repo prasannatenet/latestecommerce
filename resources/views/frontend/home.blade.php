@@ -174,7 +174,7 @@
             <div class="wave-item wave-content">
                 <div>
                     <p>
-                        At Mannyas, we believe that true jewellery curation
+                        At Gehna, we believe that true jewellery curation
                         leaves no shortcuts.
                     </p>
 

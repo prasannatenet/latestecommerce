@@ -119,10 +119,8 @@ class StorefrontCartController extends Controller
             ]);
         }
 
-        if (Auth::check() && ! Auth::user()->hasRole('admin') && ! Auth::user()->can('access admin')) {
-            $cartSession = $activity->syncCart($request);
-            $activity->log($request, 'add_to_cart', ['product_id' => $product->id, 'cart_session_id' => $cartSession->id, 'quantity' => $quantity, 'price' => $price, 'total' => $price * $quantity, 'properties' => ['product_name' => $product->name, 'variation_id' => $variation?->id, 'sku' => $variation?->sku ?? $product->sku]]);
-        }
+        $quantity = (int) ($data['quantity'] ?? 1);
+        $price = $variation ? $variation->effectivePrice() : $product->effectivePrice();
 
         if (($variation && (! $variation->is_active || (int) $variation->stock < 1))
             || (! $variation && $product->manage_stock && (int) $product->total_stock < 1)) {
@@ -131,8 +129,6 @@ class StorefrontCartController extends Controller
             ]);
         }
 
-        $quantity = (int) ($data['quantity'] ?? 1);
-        $price = $variation ? $variation->effectivePrice() : $product->effectivePrice();
         $availableStock = $variation
             ? (int) $variation->stock
             : ($product->manage_stock ? (int) $product->total_stock : null);
@@ -183,6 +179,13 @@ class StorefrontCartController extends Controller
             }
 
             $request->session()->put('guest_cart', $entries->all());
+        }
+
+        if (Auth::check() && ! Auth::user()->hasRole('admin') && ! Auth::user()->can('access admin')) {
+            // Snapshot after the persisted cart update so the history includes
+            // the item just added (including a cart merged during login).
+            $cartSession = $activity->syncCart($request);
+            $activity->log($request, 'add_to_cart', ['product_id' => $product->id, 'cart_session_id' => $cartSession->id, 'quantity' => $quantity, 'price' => $price, 'total' => $price * $quantity, 'properties' => ['product_name' => $product->name, 'variation_id' => $variation?->id, 'sku' => $variation?->sku ?? $product->sku]]);
         }
 
         $cart = $this->cartDrawerData($request);

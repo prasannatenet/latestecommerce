@@ -869,22 +869,35 @@ class FrontendCheckoutController extends Controller
             ]);
         }
 
-        $response = $this->razorpayHttpClient()
-            ->withBasicAuth($provider->public_key, $provider->secret_key)
-            ->timeout(20)
-            ->post('https://api.razorpay.com/v1/orders', [
-                'amount' => (int) round($order->total * 100),
-                'currency' => 'INR',
-                'receipt' => 'ord_'.$order->id,
-                'notes' => [
-                    'local_order_id' => (string) $order->id,
-                    'user_id' => (string) $order->user_id,
-                ],
+        try {
+            $response = $this->razorpayHttpClient()
+                ->withBasicAuth($provider->public_key, $provider->secret_key)
+                ->connectTimeout(3)
+                ->timeout(8)
+                ->post('https://api.razorpay.com/v1/orders', [
+                    'amount' => (int) round($order->total * 100),
+                    'currency' => 'INR',
+                    // Each gateway creation attempt needs a unique receipt.
+                    // If Razorpay creates the order but our request times out,
+                    // a retry can create a fresh payable order instead of
+                    // getting stuck on the old receipt's duplicate error.
+                    'receipt' => 'ord_'.$order->id.'_'.Str::lower(Str::random(8)),
+                    'notes' => [
+                        'local_order_id' => (string) $order->id,
+                        'user_id' => (string) $order->user_id,
+                    ],
+                ]);
+        } catch (\Illuminate\Http\Client\ConnectionException $exception) {
+            report($exception);
+            throw ValidationException::withMessages([
+                'payment_method' => 'Razorpay is taking too long to respond. Your order is saved; please retry payment in a moment.',
             ]);
+        }
 
         if (! $response->successful()) {
+            report(new \RuntimeException('Razorpay order creation failed: '.$response->status().' '.substr($response->body(), 0, 1000)));
             throw ValidationException::withMessages([
-                'payment_method' => 'Unable to create Razorpay order. Please check your API keys.',
+                'payment_method' => 'Razorpay could not start the payment. Please check the payment settings or try again.',
             ]);
         }
 
